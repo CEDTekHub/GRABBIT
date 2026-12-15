@@ -93,13 +93,19 @@
   .h small{color:var(--muted)}
   .empty{color:var(--muted);font-size:14px;text-align:center;padding:18px;border:1px dashed var(--line);border-radius:12px}
   footer{margin-top:36px;color:var(--muted);font-size:12px;text-align:center}
+  .logo .brand{display:flex;flex-direction:column;line-height:1.1}
+  .logo .by{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.3px}
+  .credit{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:7px 14px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .credit b,.logo .by b{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;
+    background-clip:text;color:transparent;font-weight:700}
   @media (max-width:600px){ .media{flex-direction:column} .thumb{width:100%} h1{font-size:28px} .row{flex-direction:column} .primary{padding:13px} }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><i>⇣</i> Grabbit</div>
+    <div class="logo"><i>⇣</i><span class="brand">Grabbit<span class="by">Powered by: <b>CedTEKHub</b></span></span></div>
     <div class="status" title="Local helper status"><span class="dot" id="dot"></span><span id="statusText">Checking…</span></div>
   </header>
 
@@ -149,7 +155,10 @@
   <div class="hist-head"><h2>Recent downloads</h2><button class="ghost" id="clearBtn" type="button">Clear</button></div>
   <div id="history"></div>
 
-  <footer>Only download videos you own or have permission to save. Respect creators and each platform's terms.</footer>
+  <footer>
+    Only download videos you own or have permission to save. Respect creators and each platform's terms.<br>
+    <span class="credit">⚡ Powered by: <b>CedTEKHub</b></span>
+  </footer>
 </div>
 
 <script>
