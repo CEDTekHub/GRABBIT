@@ -4,6 +4,10 @@ A simple desktop app for downloading videos from **YouTube, Facebook, Instagram,
 
 Paste a link, pick a quality (Best, 1080p, 720p, 480p, 360p or audio-only MP3), and Grabbit saves the file to your Downloads folder.
 
+<p align="center">
+  <img src="docs/grabbit-guide.jpg" alt="Grabbit guide: features, how to download from GitHub, Windows and Mac install steps, how it works, and a QR code to the download page" width="800">
+</p>
+
 ## Download
 
 Get **Grabbit-App.zip** from the [latest release](../../releases/latest), unzip it, and follow the steps for your computer below.
