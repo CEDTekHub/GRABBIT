@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grabbit — Video Downloader</title>
+<style>
+  :root{
+    --bg:#0d0f14; --panel:#151922; --panel2:#1c2130; --line:#272d3d;
+    --text:#e9ecf3; --muted:#8a93a8; --accent:#7c5cff; --accent2:#22d3ee;
+    --ok:#34d399; --err:#f87171; --radius:16px;
+    --yt:#ff3b3b; --fb:#1877f2; --ig:#e1306c; --x:#e9ecf3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:
+      radial-gradient(900px 500px at 15% -10%, #2a1f66 0%, transparent 60%),
+      radial-gradient(800px 500px at 110% 10%, #0b3b4a 0%, transparent 55%), var(--bg);
+    color:var(--text);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:40px 20px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:.2px}
+  .logo i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));font-size:18px}
+  .status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);
+    background:var(--panel);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)} .dot.off{background:var(--err)}
+  h1{font-size:34px;line-height:1.15;margin:0 0 8px}
+  h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin:0 0 24px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .platforms{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:13px;transition:.2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff}
+  .chip[data-p=youtube] b{background:var(--yt)} .chip[data-p=facebook] b{background:var(--fb)}
+  .chip[data-p=instagram] b{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}
+  .chip[data-p=x] b{background:#000;border:1px solid #444}
+  .chip.active{color:var(--text);border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+  .chip[data-p=youtube]{--c:var(--yt)} .chip[data-p=facebook]{--c:var(--fb)}
+  .chip[data-p=instagram]{--c:var(--ig)} .chip[data-p=x]{--c:var(--x)}
+  .chip[data-p=tiktok] b{background:#000;border:1px solid #444;text-shadow:-1px -1px 0 #25f4ee,1px 1px 0 #fe2c55}
+  .chip[data-p=tiktok]{--c:#25f4ee}
+  .row{display:flex;gap:10px}
+  .input{flex:1;display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);
+    border-radius:12px;padding:0 6px 0 14px;transition:border-color .2s}
+  .input:focus-within{border-color:var(--accent)}
+  .input input{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit;padding:14px 0;min-width:0}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;transition:.15s}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .ghost{background:var(--panel2);color:var(--muted);padding:8px 12px;font-size:13px}
+  .ghost:hover:not(:disabled){color:var(--text)}
+  .primary{background:linear-gradient(135deg,var(--accent),#5b3df0);color:#fff;font-weight:600;padding:0 22px}
+  .primary:hover:not(:disabled){filter:brightness(1.12)}
+  .msg{margin-top:12px;font-size:14px;min-height:20px;color:var(--muted)}
+  .msg.err{color:var(--err)}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;
+    border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  #preview{display:none;margin-top:18px}
+  .media{display:flex;gap:16px}
+  .thumb{width:220px;aspect-ratio:16/9;border-radius:12px;background:var(--panel2) center/cover;flex-shrink:0;position:relative}
+  .thumb em{position:absolute;right:8px;bottom:8px;background:#000c;font-style:normal;font-size:12px;padding:2px 6px;border-radius:6px}
+  .meta{min-width:0}
+  .meta h3{margin:2px 0 6px;font-size:17px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta p{margin:0;color:var(--muted);font-size:13px}
+  .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px}
+  .qualities{display:flex;flex-wrap:wrap;gap:8px}
+  .q{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:9px 14px}
+  .q small{color:var(--muted);margin-left:4px}
+  .q.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--panel2))}
+  .dl{margin-top:18px;width:100%;padding:14px}
+  .bar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+
+  #offline{display:none;margin-top:18px;border-color:#5a2a2a;background:#1d1416}
+  #offline h4{margin:0 0 6px;color:#fca5a5}
+  #offline ol{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+  code,.cmd{font-family:Consolas,ui-monospace,monospace;font-size:13px}
+  code{background:#0006;padding:1px 6px;border-radius:6px;color:var(--text)}
+  .cmd{display:flex;gap:8px;align-items:center;margin-top:12px;background:var(--bg);border:1px solid var(--line);
+    border-radius:10px;padding:10px 10px 10px 12px}
+  .cmd span{flex:1;overflow-x:auto;white-space:nowrap}
+
+  .hist-head{display:flex;justify-content:space-between;align-items:center;margin:30px 0 10px}
+  .hist-head h2{font-size:16px;margin:0}
+  #history{display:flex;flex-direction:column;gap:8px}
+  .h{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .h b{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:11px;color:#fff;flex-shrink:0}
+  .h div{min-width:0;flex:1}
+  .h strong{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h small{color:var(--muted)}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:18px;border:1px dashed var(--line);border-radius:12px}
+  footer{margin-top:36px;color:var(--muted);font-size:12px;text-align:center}
+  @media (max-width:600px){ .media{flex-direction:column} .thumb{width:100%} h1{font-size:28px} .row{flex-direction:column} .primary{padding:13px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><i>⇣</i> Grabbit</div>
+    <div class="status" title="Local helper status"><span class="dot" id="dot"></span><span id="statusText">Checking…</span></div>
+  </header>
+
+  <h1>Download videos from <span>anywhere</span></h1>
+  <p class="sub">Paste a link from YouTube, Facebook, Instagram, X or TikTok — pick a quality — done.</p>
+
+  <section class="card">
+    <div class="platforms" id="platforms">
+      <div class="chip" data-p="youtube"><b>▶</b>YouTube</div>
+      <div class="chip" data-p="facebook"><b>f</b>Facebook</div>
+      <div class="chip" data-p="instagram"><b>◎</b>Instagram</div>
+      <div class="chip" data-p="x"><b>𝕏</b>X / Twitter</div>
+      <div class="chip" data-p="tiktok"><b>♪</b>TikTok</div>
+    </div>
+    <div class="row">
+      <div class="input">
+        <input id="url" type="url" placeholder="https://…  paste a video link here" autocomplete="off" spellcheck="false">
+        <button class="ghost" id="pasteBtn" type="button">Paste</button>
+      </div>
+      <button class="primary" id="fetchBtn" type="button">Fetch</button>
+    </div>
+    <div class="msg" id="msg"></div>
+
+    <div id="preview">
+      <div class="media">
+        <div class="thumb" id="thumb"><em id="dur"></em></div>
+        <div class="meta"><h3 id="title"></h3><p id="uploader"></p></div>
+      </div>
+      <div class="label">Quality</div>
+      <div class="qualities" id="qualities"></div>
+      <button class="primary dl" id="dlBtn" type="button">Download</button>
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+    </div>
+  </section>
+
+  <section class="card" id="offline">
+    <h4>The local helper isn't running</h4>
+    <div style="color:var(--muted);font-size:14px">Browsers can't download from these sites by themselves, so Grabbit uses a small helper on your PC.</div>
+    <ol>
+      <li>Open Grabbit from its icon on your desktop (Windows) or in Applications (Mac).</li>
+      <li>Not installed yet? Run <b>Install Grabbit</b> (Windows) or open <b>Grabbit.app</b> (Mac) from the Grabbit zip.</li>
+    </ol>
+    <div class="label" style="margin-top:16px">Or run this command yourself (needs yt-dlp)</div>
+    <div class="cmd"><span id="cmdText">yt-dlp "&lt;paste a link above&gt;"</span><button class="ghost" id="copyBtn" type="button">Copy</button></div>
+  </section>
+
+  <div class="hist-head"><h2>Recent downloads</h2><button class="ghost" id="clearBtn" type="button">Clear</button></div>
+  <div id="history"></div>
+
+  <footer>Only download videos you own or have permission to save. Respect creators and each platform's terms.</footer>
+</div>
+
+<script>
+const API = location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8765';
+const $ = id => document.getElementById(id);
+const PLAT = {
+  youtube:  {name:'YouTube',   icon:'▶', color:'#ff3b3b', hosts:['youtube.com','youtu.be']},
+  facebook: {name:'Facebook',  icon:'f', color:'#1877f2', hosts:['facebook.com','fb.watch']},
+  instagram:{name:'Instagram', icon:'◎', color:'#e1306c', hosts:['instagram.com']},
+  x:        {name:'X',         icon:'𝕏', color:'#000',    hosts:['x.com','twitter.com']},
+  tiktok:   {name:'TikTok',    icon:'♪', color:'#000',    hosts:['tiktok.com']},
+};
+let online = false, info = null, quality = 'best', busy = false, appMode = false;
+
+function detect(url){
+  try{
+    const h = new URL(url.trim()).hostname.toLowerCase();
+    for (const [k,p] of Object.entries(PLAT))
+      if (p.hosts.some(d => h === d || h.endsWith('.'+d))) return k;
+  }catch{}
+  return null;
+}
+function setMsg(text, err=false, spin=false){
+  $('msg').className = 'msg' + (err ? ' err' : '');
+  $('msg').innerHTML = (spin ? '<span class="spinner"></span> ' : '') + text;
+}
+function fmtDur(s){
+  if(!s) return '';
+  s = Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), sec=String(s%60).padStart(2,'0');
+  return h ? `${h}:${String(m).padStart(2,'0')}:${sec}` : `${m}:${sec}`;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const OFFLINE_MSG = 'Grabbit’s helper isn’t running. Close Grabbit and open it again.';
+function markOffline(){
+  online = false;
+  $('dot').className = 'dot off';
+  $('statusText').textContent = 'Helper offline';
+  $('offline').style.display = 'block';
+}
+async function api(path, body){
+  let r;
+  try{
+    r = await fetch(API + path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {});
+  }catch{
+    // The browser couldn't reach the helper at all ("Failed to fetch").
+    markOffline();
+    throw new Error(OFFLINE_MSG);
+  }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw new Error(d.error || `Request failed (${r.status})`);
+  return d;
+}
+
+/* ---------- helper status ---------- */
+async function checkServer(){
+  try{
+    const d = await api('/api/health');
+    online = true;
+    appMode = !!d.app;
+    $('dot').className = 'dot on';
+    $('statusText').textContent = d.ytdlp ? `Ready${d.ffmpeg ? ' · HD' : ''}` : 'yt-dlp missing';
+    $('statusText').parentElement.title = d.ffmpeg ? 'ffmpeg found: best quality + MP3 available' : 'ffmpeg not found: downloads use single-file formats (usually up to 720p)';
+    $('offline').style.display = 'none';
+  }catch{
+    markOffline();
+  }
+}
+
+/* ---------- input ---------- */
+function onUrl(){
+  const p = detect($('url').value);
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.p === p));
+  updateCmd();
+}
+function updateCmd(){
+  const u = $('url').value.trim() || '<paste a link above>';
+  const f = {best:'-f "bv*+ba/b"', '1080':'-f "bv*[height<=1080]+ba/b"', '720':'-f "bv*[height<=720]+ba/b"',
+             '480':'-f "bv*[height<=480]+ba/b"', '360':'-f "bv*[height<=360]+ba/b"', audio:'-x --audio-format mp3'}[quality];
+  $('cmdText').textContent = `yt-dlp ${f} "${u}"`;
+}
+$('url').addEventListener('input', () => { onUrl(); $('preview').style.display='none'; info=null; });
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') fetchInfo(); });
+$('pasteBtn').onclick = async () => {
+  try{ $('url').value = (await navigator.clipboard.readText()).trim(); onUrl(); fetchInfo(); }
+  catch{ $('url').focus(); setMsg('Press Ctrl+V to paste.'); }
+};
+$('copyBtn').onclick = async () => {
+  await navigator.clipboard.writeText($('cmdText').textContent);
+  $('copyBtn').textContent = 'Copied!'; setTimeout(() => $('copyBtn').textContent = 'Copy', 1400);
+};
+
+/* ---------- fetch info ---------- */
+async function fetchInfo(){
+  const url = $('url').value.trim();
+  if (!url) return setMsg('Paste a link first.', true);
+  if (!detect(url)) return setMsg('That link isn’t from YouTube, Facebook, Instagram, X or TikTok.', true);
+  await checkServer();
+  if (!online) return setMsg(OFFLINE_MSG, true);
+  $('fetchBtn').disabled = true; $('preview').style.display = 'none';
+  setMsg('Looking up the video…', false, true);
+  try{
+    info = await api('/api/info', {url});
+    info.url = url; info.platform = detect(url);
+    renderPreview(); setMsg('');
+  }catch(e){ setMsg(e.message, true); }
+  finally{ $('fetchBtn').disabled = false; }
+}
+$('fetchBtn').onclick = fetchInfo;
+
+function renderPreview(){
+  $('thumb').style.backgroundImage = info.thumbnail ? `url("${info.thumbnail}")` : '';
+  $('dur').textContent = fmtDur(info.duration); $('dur').style.display = info.duration ? '' : 'none';
+  $('title').textContent = info.title;
+  $('uploader').textContent = [info.uploader, PLAT[info.platform]?.name].filter(Boolean).join(' · ');
+  const opts = [['best','Best','highest']];
+  for (const h of [1080,720,480,360]) if (info.heights.some(x => x >= h)) opts.push([String(h), h+'p', '']);
+  opts.push(['audio','Audio only','MP3/M4A']);
+  if (!opts.some(o => o[0] === quality)) quality = 'best';
+  $('qualities').innerHTML = opts.map(([v,l,s]) =>
+    `<button class="q${v===quality?' sel':''}" data-q="${v}">${l}${s?`<small>${s}</small>`:''}</button>`).join('');
+  $('qualities').querySelectorAll('.q').forEach(b => b.onclick = () => {
+    quality = b.dataset.q;
+    $('qualities').querySelectorAll('.q').forEach(x => x.classList.toggle('sel', x === b));
+    updateCmd();
+  });
+  $('bar').style.display = 'none'; $('barFill').style.width = '0';
+  $('preview').style.display = 'block';
+}
+
+/* ---------- download ---------- */
+$('dlBtn').onclick = async () => {
+  if (!info || busy) return;
+  busy = true; $('dlBtn').disabled = true; $('fetchBtn').disabled = true;
+  $('bar').style.display = 'block'; $('barFill').style.width = '0';
+  setMsg('Starting download…', false, true);
+  try{
+    const {id} = await api('/api/download', {url: info.url, quality});
+    const job = await poll(id);
+    if (job.saved){
+      // Desktop app: the file is already in Downloads.
+      setMsg(`✓ Saved to Downloads: ${esc(job.filename)} <button class="ghost" id="revealBtn" type="button" style="margin-left:6px">Show in folder</button>`);
+      $('revealBtn').onclick = () => api('/api/reveal?id=' + id).catch(e => setMsg(e.message, true));
+    } else {
+      setMsg(`Saved: ${esc(job.filename)}`);
+      const a = document.createElement('a');
+      a.href = `${API}/api/file?id=${id}`; a.download = job.filename;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    addHistory({title: info.title, platform: info.platform, url: info.url, quality, at: Date.now()});
+  }catch(e){ setMsg(e.message, true); $('bar').style.display = 'none'; }
+  finally{ busy = false; $('dlBtn').disabled = false; $('fetchBtn').disabled = false; }
+};
+function poll(id){
+  return new Promise((resolve, reject) => {
+    const t = setInterval(async () => {
+      try{
+        const j = await api('/api/progress?id=' + id);
+        $('barFill').style.width = (j.percent || 0) + '%';
+        if (j.status === 'downloading') setMsg(`Downloading… ${(j.percent||0).toFixed(1)}%`, false, true);
+        if (j.status === 'processing') setMsg('Finishing up (merging/converting)…', false, true);
+        if (j.status === 'done'){ clearInterval(t); resolve(j); }
+        if (j.status === 'error'){ clearInterval(t); reject(new Error(j.error || 'Download failed')); }
+      }catch(e){ clearInterval(t); reject(e); }
+    }, 700);
+  });
+}
+
+/* ---------- history ---------- */
+const HKEY = 'grabbit.history';
+const getHist = () => { try{ return JSON.parse(localStorage.getItem(HKEY)) || []; }catch{ return []; } };
+function addHistory(item){ localStorage.setItem(HKEY, JSON.stringify([item, ...getHist()].slice(0, 25))); renderHistory(); }
+function renderHistory(){
+  const h = getHist();
+  $('history').innerHTML = h.length ? h.map(i => {
+    const p = PLAT[i.platform] || {icon:'?', color:'#444', name:''};
+    const q = i.quality === 'audio' ? 'Audio' : i.quality === 'best' ? 'Best' : i.quality + 'p';
+    return `<div class="h"><b style="background:${p.color};border:1px solid #444">${p.icon}</b>
+      <div><strong>${esc(i.title)}</strong><small>${p.name} · ${q} · ${new Date(i.at).toLocaleString()}</small></div>
+      <button class="ghost" data-u="${esc(i.url)}">Reuse</button></div>`;
+  }).join('') : '<div class="empty">Nothing yet — your downloads will show up here.</div>';
+  $('history').querySelectorAll('[data-u]').forEach(b => b.onclick = () => {
+    $('url').value = b.dataset.u; onUrl(); fetchInfo(); window.scrollTo({top:0, behavior:'smooth'});
+  });
+}
+$('clearBtn').onclick = () => { localStorage.removeItem(HKEY); renderHistory(); };
+
+renderHistory(); updateCmd(); checkServer();
+// Keep the status dot honest: notice when the helper stops or comes back.
+setInterval(() => { if (!busy) checkServer(); }, 5000);
+</script>
+</body>
+</html>
