@@ -1,0 +1,29 @@
+#!/bin/bash
+# Grabbit.app launcher. First launch: opens Terminal to install the tools.
+# After that: starts Grabbit in its own window.
+
+APP="$(cd "$(dirname "$0")/../.." && pwd)"
+RES="$APP/Contents/Resources"
+SUPPORT="$HOME/Library/Application Support/Grabbit"
+PY="$SUPPORT/venv/bin/python"
+
+# Apps opened from Finder don't get the shell's PATH: add Homebrew and Deno.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.deno/bin:$PATH"
+
+if [ ! -x "$PY" ] || ! "$PY" -c "import webview, yt_dlp" >/dev/null 2>&1; then
+  # Not set up yet: run the one-time setup in Terminal (it may ask for the Mac password).
+  SETUP="$RES/app/setup-mac.command"
+  osascript - "$SETUP" "$APP" <<'EOF'
+on run argv
+  set setupPath to item 1 of argv
+  set appPath to item 2 of argv
+  tell application "Terminal"
+    activate
+    do script "bash " & quoted form of setupPath & " " & quoted form of appPath
+  end tell
+end run
+EOF
+  exit 0
+fi
+
+exec "$PY" "$RES/app/app.py"
