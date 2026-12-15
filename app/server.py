@@ -171,10 +171,19 @@ def format_args(quality):
     return ["-f", f]
 
 
+BOT_CHECK = re.compile(r"confirm you.{1,3}re not a bot", re.IGNORECASE)
+BOT_CHECK_HELP = (
+    "YouTube is asking this computer to prove it's not a bot. This is usually "
+    "temporary. Turn off any VPN, wait a few hours and try again. "
+    "Other sites may still work.")
+
+
 def clean_error(text):
     lines = [l for l in (text or "").splitlines() if l.strip()]
     errs = [l for l in lines if "ERROR" in l]
     msg = (errs or lines or ["Unknown error"])[-1]
+    if BOT_CHECK.search(msg):
+        return BOT_CHECK_HELP
     return re.sub(r"^.*?ERROR:\s*", "", msg)[:400]
 
 
